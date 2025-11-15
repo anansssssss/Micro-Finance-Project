@@ -1,7 +1,7 @@
 import matplotlib.pyplot as plt
 from simulation import Simulation
 
-def visualize_results(df):
+def visualize_results(df, borrowers):
     """Plot simulation metrics from the results DataFrame."""
     plt.style.use("seaborn-v0_8-darkgrid")
     
@@ -19,7 +19,25 @@ def visualize_results(df):
     # 2️⃣ Payments Overview
     plt.figure(figsize=(9, 5))
     plt.plot(df["Month"], df["Amount Paid This Month"], marker='o', label="Amount Paid This Month ($)")
-    plt.plot(df["Month"], df["Cumulative Paid"], marker='s', label="Cumulative Paid ($)")
+    plt.plot(df["Month"], df["Cumulative Paid"], marker='s', label="Cumulative Paid ($)", color="blue")
+
+    # Add horizontal line for total loaned
+    total_loaned = sum(b.loan_amount for b in borrowers)
+    plt.axhline(y=total_loaned, color="red", linestyle="--", linewidth=2,
+                label=f"Total Loaned (${total_loaned:.0f})")
+
+    # Shade region showing overpayment
+    overpaid = df[df["Cumulative Paid"] > total_loaned]
+    if not overpaid.empty:
+        plt.fill_between(
+            overpaid["Month"],
+            total_loaned,
+            overpaid["Cumulative Paid"],
+            color="green",
+            alpha=0.2,
+            label="Overpayment Region"
+        )
+
     plt.title("💵 Payments Over Time", fontsize=14, fontweight='bold')
     plt.xlabel("Month")
     plt.ylabel("USD")
@@ -44,4 +62,4 @@ if __name__ == "__main__":
     borrowers = Simulation.create_random_group(size=6)
     sim = Simulation(borrowers, months=12)
     df = sim.run()
-    visualize_results(df)
+    visualize_results(df, borrowers)
